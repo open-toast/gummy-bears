@@ -43,6 +43,10 @@ jobs:
         echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
         sudo udevadm control --reload-rules
         sudo udevadm trigger --name-match=kvm
+    # The runner's SDK does not include the emulator, and AGP's managed device setup fails
+    # with an opaque "property has no value" error instead of downloading it.
+    - name: Install Android emulator
+      run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install emulator
     # Runs on the Gradle managed device declared in test/instrumented/build.gradle.kts;
     # AGP downloads the emulator and the system image and manages the AVD lifecycle.
     - name: Run instrumented tests
