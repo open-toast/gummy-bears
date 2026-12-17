@@ -23,3 +23,43 @@ jobs:
       run: ./gradlew check --stacktrace --no-daemon
     - name: Publish locally
       run: ./gradlew publishToMavenLocal --stacktrace --no-daemon
+
+  instrumented-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+    - uses: actions/checkout@v7
+      with:
+        fetch-depth: 0
+    - uses: ./.github/actions/gradle-cache
+    - name: Set up java
+      uses: actions/setup-java@v6
+      with:
+        distribution: corretto
+        java-version: 21
+    # Hosted Linux runners support KVM, but the runner user cannot access /dev/kvm by default.
+    - name: Enable KVM
+      run: |
+        echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+        sudo udevadm control --reload-rules
+        sudo udevadm trigger --name-match=kvm
+    # The runner's SDK does not include the emulator, and AGP's managed device setup fails
+    # with an opaque "property has no value" error instead of downloading it.
+    - name: Install Android emulator
+      run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install emulator
+    # Runs on the Gradle managed device declared in test/instrumented/build.gradle.kts;
+    # AGP downloads the emulator and the system image and manages the AVD lifecycle.
+    - name: Run instrumented tests
+      run: >
+        ./gradlew :test:instrumented:api27DebugAndroidTest
+        -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect
+        --stacktrace --no-daemon
+    - name: Upload test reports
+      if: ${{ !cancelled() }}
+      uses: actions/upload-artifact@v7
+      with:
+        name: instrumented-test-reports
+        path: |
+          test/instrumented/build/reports/androidTests/
+          test/instrumented/build/outputs/androidTest-results/
+        if-no-files-found: ignore
