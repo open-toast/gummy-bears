@@ -1,6 +1,9 @@
 package desugar.java.util;
 
+import com.toasttab.android.signature.MinApi;
+
 import java.util.Comparator;
+import java.util.function.Supplier;
 
 public class DesugarObjects {
     public static boolean deepEquals(Object a, Object b) {
@@ -76,6 +79,11 @@ public class DesugarObjects {
     }
 
     public static String toIdentityString(Object a) {
+        throw new RuntimeException();
+    }
+
+    @MinApi(24)
+    public static Object requireNonNullElseGet(Object a, Supplier b) {
         throw new RuntimeException();
     }
 }

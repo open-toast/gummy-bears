@@ -16,3 +16,7 @@
 plugins {
     `java-conventions`
 }
+
+dependencies {
+    compileOnly(project(":desugared-signatures:annotations"))
+}

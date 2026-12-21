@@ -66,7 +66,6 @@ private val coreLibTasks =
             desugar = configurations.getByName(Configurations.STANDARD_DESUGARED)
             desugaredCorelib.set(configurations.getByName(flavor.libraryConfiguration))
             coreLibConfigJar.set(configurations.getByName(flavor.configConfiguration))
-            apiLevel.set(project.name.toInt())
             animalSnifferOutput = project.layout.buildDirectory.file(flavor.signaturesOutput)
             expediterOutput = project.layout.buildDirectory.file(flavor.expediterOutput)
             outputDescription = "Android API ${project.name} with Core Library Desugaring ${flavor.description}"

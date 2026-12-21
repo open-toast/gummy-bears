@@ -63,8 +63,11 @@ abstract class TypeDescriptorsTask @Inject constructor(
     @get:PathSensitive(PathSensitivity.NONE)
     abstract val coreLibConfigJar: Property<FileCollection>
 
+    /**
+     * The Android API level of [sdk]. Stubs annotated with a higher `@MinApi` are left out, and
+     * the level selects the lint file when [coreLibConfigJar] is set.
+     */
     @get:Input
-    @get:Optional
     abstract val apiLevel: Property<Int>
 
     @OutputFile
@@ -78,7 +81,7 @@ abstract class TypeDescriptorsTask @Inject constructor(
 
     @TaskAction
     fun exec() {
-        val lintFileUri = if (coreLibConfigJar.isPresent && apiLevel.isPresent) {
+        val lintFileUri = if (coreLibConfigJar.isPresent) {
             selectLintFile(
                 coreLibConfigJar.get().singleFile,
                 apiLevel.get()
@@ -96,6 +99,8 @@ abstract class TypeDescriptorsTask @Inject constructor(
                     listOf(
                         "--sdk",
                         sdk.singleFile.path,
+                        "--api-level",
+                        apiLevel.get().toString(),
                         "--animal-sniffer-output",
                         project.file(animalSnifferOutput).path,
                         "--expediter-output",

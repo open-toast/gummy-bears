@@ -18,10 +18,10 @@ plugins {
 }
 
 sdk("platform-24:r02")
+apiLevel(24)
 
 dependencies {
     add(Configurations.STANDARD_DESUGARED, project(":test:invalid-desugared-signatures"))
-    add(Configurations.GENERATED_CALLERS, project(":test:generated-callers:invalid"))
 
     implementation(platform(libs.junit.bom))
     implementation(libs.junit.jupiter.api)

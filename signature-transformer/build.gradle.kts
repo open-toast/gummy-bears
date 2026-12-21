@@ -16,3 +16,7 @@
 plugins {
     `kotlin-conventions`
 }
+
+dependencies {
+    implementation(libs.asm)
+}

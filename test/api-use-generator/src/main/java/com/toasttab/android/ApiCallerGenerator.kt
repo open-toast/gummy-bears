@@ -20,6 +20,7 @@ import com.github.ajalt.clikt.core.main
 import com.github.ajalt.clikt.parameters.options.multiple
 import com.github.ajalt.clikt.parameters.options.option
 import com.github.ajalt.clikt.parameters.options.required
+import com.github.ajalt.clikt.parameters.types.int
 import com.palantir.javapoet.ArrayTypeName
 import com.palantir.javapoet.ClassName
 import com.palantir.javapoet.FieldSpec
@@ -28,30 +29,47 @@ import com.palantir.javapoet.MethodSpec
 import com.palantir.javapoet.TypeName
 import com.palantir.javapoet.TypeSpec
 import com.toasttab.android.signature.transform.DesugarClassNameTransformer
+import com.toasttab.android.signature.transform.MinApiInfo
+import com.toasttab.android.signature.transform.MinApiReader
 import javassist.ClassPool
 import javassist.CtClass
 import javassist.CtPrimitiveType
 import javassist.bytecode.ClassFile
 import javassist.bytecode.Descriptor
 import javassist.bytecode.MethodInfo
+import java.io.ByteArrayInputStream
 import java.io.DataInputStream
 import java.io.File
 import java.lang.Exception
 import java.util.jar.JarFile
 import javax.lang.model.element.Modifier
 
+private class Stub(
+    val classFile: ClassFile,
+    val minApi: MinApiInfo,
+)
+
 class ApiCallerGenerator : CliktCommand() {
     private val jar: List<String> by option(help = "jar with APIs").multiple()
     private val output: String by option(help = "output directory for generated classes").required()
+    private val apiLevel: Int by option("--api-level", help = "only call stubs available at this Android API level").int().required()
 
-    private fun listClasses(jar: File): Sequence<ClassFile> {
+    private fun listClasses(jar: File): Sequence<Stub> {
         val jf = JarFile(jar)
         return jf.entries().asSequence().filter { it.name.endsWith(".class") }.map {
-            jf.getInputStream(it).use { s ->
-                ClassFile(DataInputStream(s))
-            }
+            val bytes = jf.getInputStream(it).use { s -> s.readBytes() }
+
+            Stub(ClassFile(DataInputStream(ByteArrayInputStream(bytes))), MinApiReader.read(bytes))
         }
     }
+
+    /**
+     * Methods of the stub that are available at [apiLevel], per the stub's `@MinApi` annotations.
+     */
+    private fun Stub.availableMethods() =
+        classFile.methods.filter {
+            it.isMethod && minApi.isMethodAvailable(it.name, it.descriptor, apiLevel)
+        }
 
     private fun CtClass.typeName(): TypeName {
         if (this is CtPrimitiveType) {
@@ -100,15 +118,13 @@ class ApiCallerGenerator : CliktCommand() {
 
     private fun generateStubCallers(
         name: String,
-        classes: Collection<ClassFile>,
+        methods: Collection<MethodInfo>,
     ): JavaFile {
         val className = name.replace(".", "_")
 
         val calleeType = fqnToClassName(DesugarClassNameTransformer.transform(name))
 
         val builder = TypeSpec.classBuilder(className).addModifiers(Modifier.PUBLIC, Modifier.FINAL)
-
-        val methods = classes.flatMap { it.methods.filter { it.isMethod } }
 
         for (method in methods) {
             builder.addMethod(generateMethodStubCaller(method, calleeType))
@@ -136,17 +152,13 @@ class ApiCallerGenerator : CliktCommand() {
         return JavaFile.builder("com.toasttab.android.stub", builder.build()).build()
     }
 
-    private fun write(
-        name: String,
-        classes: Collection<ClassFile>,
-        output: File,
-    ) {
-        generateStubCallers(name, classes).writeTo(output)
-    }
-
     override fun run() {
-        jar.flatMap { listClasses(File(it)) }.groupBy { it.name }.forEach { (name, classes) ->
-            write(name, classes, File(output))
+        jar.flatMap { listClasses(File(it)) }.groupBy { it.classFile.name }.forEach { (name, stubs) ->
+            val methods = stubs.flatMap { it.availableMethods() }
+
+            if (methods.isNotEmpty()) {
+                generateStubCallers(name, methods).writeTo(File(output))
+            }
         }
     }
 }

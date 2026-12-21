@@ -27,13 +27,11 @@ plugins {
 group = "com.toasttab.android"
 version = rootProject.version
 
+apiLevel(project.name.toInt())
+
 dependencies {
     add(Configurations.STANDARD_DESUGARED, project(":desugared-signatures:basic"))
     add(Configurations.STANDARD_DESUGARED, project(":desugared-signatures:unsafe"))
-    if (project.name.toInt() >= 24) {
-        add(Configurations.STANDARD_DESUGARED, project(":desugared-signatures:unsafe24"))
-    }
-    add(Configurations.GENERATED_CALLERS, project(":test:generated-callers:basic"))
 
     testImplementation(project(":test:d8-runner"))
     testImplementation(project(":test:base-api-tests"))

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2025. Toast Inc.
+ * Copyright (c) 2026. Toast Inc.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -14,10 +14,5 @@
  */
 
 plugins {
-    `generate-api-callers-conventions`
-}
-
-dependencies {
-    add(Configurations.STANDARD_DESUGARED, project(":desugared-signatures:unsafe"))
-    add(Configurations.STANDARD_DESUGARED, project(":desugared-signatures:unsafe24"))
+    `java-conventions`
 }
