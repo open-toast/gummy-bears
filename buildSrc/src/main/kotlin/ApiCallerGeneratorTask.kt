@@ -42,6 +42,12 @@ abstract class ApiCallerGeneratorTask @Inject constructor(
 
     @TaskAction
     fun generate() {
+        // The generator only adds files, so callers for stubs that no longer exist must be cleared first.
+        output.get().asFile.run {
+            deleteRecursively()
+            mkdirs()
+        }
+
         exec.javaexec {
             classpath = generatorClasspath
             mainClass.set("com.toasttab.android.ApiCallerGeneratorKt")

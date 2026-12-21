@@ -20,4 +20,12 @@ public final class DesugarFloat {
     public static boolean isFinite(float a) {
         throw new RuntimeException();
     }
+
+    public static float float16ToFloat(short floatBinary16) {
+        throw new RuntimeException();
+    }
+
+    public static short floatToFloat16(float f) {
+        throw new RuntimeException();
+    }
 }

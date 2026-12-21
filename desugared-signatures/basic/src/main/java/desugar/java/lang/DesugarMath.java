@@ -85,7 +85,7 @@ public final class DesugarMath {
         throw new RuntimeException();
     }
 
-    public static long floorMod(long x, int y) {
+    public static int floorMod(long x, int y) {
         throw new RuntimeException();
     }
 
@@ -94,6 +94,82 @@ public final class DesugarMath {
     }
 
     public static float nextDown(float f) {
+        throw new RuntimeException();
+    }
+
+    public static int absExact(int a) {
+        throw new RuntimeException();
+    }
+
+    public static long absExact(long a) {
+        throw new RuntimeException();
+    }
+
+    public static int ceilDiv(int x, int y) {
+        throw new RuntimeException();
+    }
+
+    public static long ceilDiv(long x, int y) {
+        throw new RuntimeException();
+    }
+
+    public static long ceilDiv(long x, long y) {
+        throw new RuntimeException();
+    }
+
+    public static int ceilDivExact(int x, int y) {
+        throw new RuntimeException();
+    }
+
+    public static long ceilDivExact(long x, long y) {
+        throw new RuntimeException();
+    }
+
+    public static int ceilMod(int x, int y) {
+        throw new RuntimeException();
+    }
+
+    public static int ceilMod(long x, int y) {
+        throw new RuntimeException();
+    }
+
+    public static long ceilMod(long x, long y) {
+        throw new RuntimeException();
+    }
+
+    public static double clamp(double value, double min, double max) {
+        throw new RuntimeException();
+    }
+
+    public static float clamp(float value, float min, float max) {
+        throw new RuntimeException();
+    }
+
+    public static int clamp(long value, int min, int max) {
+        throw new RuntimeException();
+    }
+
+    public static long clamp(long value, long min, long max) {
+        throw new RuntimeException();
+    }
+
+    public static int divideExact(int x, int y) {
+        throw new RuntimeException();
+    }
+
+    public static long divideExact(long x, long y) {
+        throw new RuntimeException();
+    }
+
+    public static int floorDivExact(int x, int y) {
+        throw new RuntimeException();
+    }
+
+    public static long floorDivExact(long x, long y) {
+        throw new RuntimeException();
+    }
+
+    public static long unsignedMultiplyHigh(long x, long y) {
         throw new RuntimeException();
     }
 }
