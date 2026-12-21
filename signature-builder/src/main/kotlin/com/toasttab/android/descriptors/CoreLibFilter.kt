@@ -42,8 +42,6 @@ class CoreLibFilter(
     private val excludedMethods: Map<String, Set<String>> =
         mapOf(
             "java/util/concurrent/ThreadLocalRandom" to setOf("nextGaussian()D"),
-            "java/time/chrono/IsoChronology" to setOf("<init>()V"),
-            "java/time/Duration" to setOf("<init>()V"),
         )
 
     fun filter(type: TypeDescriptor): TypeDescriptor? {

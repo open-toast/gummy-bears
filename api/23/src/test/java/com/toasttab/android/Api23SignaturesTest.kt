@@ -64,6 +64,22 @@ class Api23SignaturesTest {
     }
 
     /**
+     * The core library holds some backported methods in Desugar* classes, e.g. DesugarDuration,
+     * whose own constructors are not constructors of the class they are merged into.
+     */
+    @Test
+    fun `core lib v2 signatures do not include constructors of Desugar classes`() {
+        expectThat(coreLibSignatures2.find { it.name == "java/time/Duration" }).isNotNull().and {
+            get { signatures }.contains("toSeconds()J")
+            get { signatures }.doesNotContain("<init>()V")
+        }
+
+        expectThat(coreLibSignatures2.find { it.name == "java/time/chrono/IsoChronology" }).isNotNull().and {
+            get { signatures }.doesNotContain("<init>()V")
+        }
+    }
+
+    /**
      * The minimal flavor does not include streams
      */
     @Test
