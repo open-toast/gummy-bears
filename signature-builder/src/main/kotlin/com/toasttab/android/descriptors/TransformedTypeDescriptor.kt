@@ -37,6 +37,9 @@ class TransformedTypeDescriptor private constructor(
         } else {
             type.copy {
                 name = newName
+                // A renamed class only holds members added to the class it is named after. Its
+                // constructors and static initializer are its own and are not part of that class.
+                methods = type.methods.filter { !it.requireRef.name.startsWith("<") }
                 superName = superName?.let(::transform)
                 interfaces = type.interfaces.map(::transform)
             }
