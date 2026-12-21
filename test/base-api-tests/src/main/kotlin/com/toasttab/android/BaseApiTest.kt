@@ -33,6 +33,29 @@ import strikt.assertions.isEmpty
 import java.nio.file.Path
 import java.nio.file.Paths
 
+/**
+ * The D8 backport of ExecutorService.close() calls ForkJoinPool.commonPool() behind an
+ * SDK_INT >= 24 check. The call is safe at runtime, but commonPool() is missing below API 24
+ * and ForkJoinPool itself is missing below API 21, so the reference is reported as an issue.
+ * Only that reference, made from the synthetic class holding the backport, is ignored.
+ */
+private object GuardedCommonPoolAccess : Ignore {
+    private const val FORK_JOIN_POOL = "java/util/concurrent/ForkJoinPool"
+    private const val BACKPORT_HOLDER_PREFIX = "com/toasttab/android/stub/desugar_java_util_concurrent_DesugarExecutorService$"
+
+    override fun ignore(issue: Issue): Boolean {
+        if (issue.caller?.startsWith(BACKPORT_HOLDER_PREFIX) != true) {
+            return false
+        }
+
+        return when (issue) {
+            is Issue.MissingMember -> issue.member.targetType == FORK_JOIN_POOL && issue.member.ref.name == "commonPool"
+            is Issue.MissingType -> issue.target == FORK_JOIN_POOL
+            else -> false
+        }
+    }
+}
+
 open class BaseApiTest {
     @TempDir
     lateinit var output: Path
@@ -54,7 +77,11 @@ open class BaseApiTest {
      */
     fun runExpediter(result: D8Result): Set<Issue> =
         Expediter(
-            ignore = Ignore.TargetStartsWith("sun/misc/Unsafe"),
+            ignore =
+                Ignore.Or(
+                    Ignore.TargetStartsWith("sun/misc/Unsafe"),
+                    GuardedCommonPoolAccess,
+                ),
             appTypes =
                 ClasspathApplicationTypesProvider(
                     listOf(

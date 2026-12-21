@@ -52,4 +52,20 @@ public final class DesugarInteger {
     public static String toUnsignedString(int a, int b) {
         throw new RuntimeException();
     }
+
+    public static int compress(int i, int mask) {
+        throw new RuntimeException();
+    }
+
+    public static int expand(int i, int mask) {
+        throw new RuntimeException();
+    }
+
+    public static int parseInt(CharSequence s, int beginIndex, int endIndex, int radix) {
+        throw new RuntimeException();
+    }
+
+    public static int parseUnsignedInt(CharSequence s, int beginIndex, int endIndex, int radix) {
+        throw new RuntimeException();
+    }
 }

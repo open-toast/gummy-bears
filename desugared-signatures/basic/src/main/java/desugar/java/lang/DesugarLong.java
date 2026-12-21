@@ -48,4 +48,20 @@ public final class DesugarLong {
     public static long parseUnsignedLong(String a, int b) {
         throw new RuntimeException();
     }
+
+    public static long compress(long i, long mask) {
+        throw new RuntimeException();
+    }
+
+    public static long expand(long i, long mask) {
+        throw new RuntimeException();
+    }
+
+    public static long parseLong(CharSequence s, int beginIndex, int endIndex, int radix) {
+        throw new RuntimeException();
+    }
+
+    public static long parseUnsignedLong(CharSequence s, int beginIndex, int endIndex, int radix) {
+        throw new RuntimeException();
+    }
 }

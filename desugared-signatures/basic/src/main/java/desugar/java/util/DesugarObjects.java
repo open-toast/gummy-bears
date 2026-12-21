@@ -62,4 +62,20 @@ public class DesugarObjects {
     public static String toString(Object a, String b) {
         throw new RuntimeException();
     }
+
+    public static long checkFromIndexSize(long a, long b, long c) {
+        throw new RuntimeException();
+    }
+
+    public static long checkFromToIndex(long a, long b, long c) {
+        throw new RuntimeException();
+    }
+
+    public static long checkIndex(long a, long b) {
+        throw new RuntimeException();
+    }
+
+    public static String toIdentityString(Object a) {
+        throw new RuntimeException();
+    }
 }
