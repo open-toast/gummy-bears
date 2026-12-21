@@ -43,17 +43,12 @@ rootProject.name = "gummybears"
 include(
     "signature-builder",
     "signature-transformer",
+    "desugared-signatures:annotations",
     "desugared-signatures:basic",
     "desugared-signatures:unsafe",
-    "desugared-signatures:unsafe24",
     "test:base-api-tests",
     "test:d8-runner",
     "test:api-use-generator",
-    "test:generated-callers:basic",
-    "test:generated-callers:invalid",
-    "test:generated-callers:unsafe",
-    "test:invalid-desugared-signatures",
-    "test:generated-callers:unsafe",
     "test:invalid-desugared-signatures",
     "test:instrumented"
 )

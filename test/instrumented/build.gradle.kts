@@ -45,10 +45,9 @@ android {
 }
 
 dependencies {
-    implementation(project(":test:generated-callers:basic"))
-    implementation(project(":test:generated-callers:unsafe"))
-    androidTestImplementation(project(":test:generated-callers:basic"))
-    androidTestImplementation(project(":test:generated-callers:unsafe"))
+    // Callers of the stubs available at the API level of the managed device.
+    implementation(project(mapOf("path" to ":api:27", "configuration" to "_callers_elements_")))
+    androidTestImplementation(project(mapOf("path" to ":api:27", "configuration" to "_callers_elements_")))
     androidTestImplementation(libs.junit4)
     androidTestImplementation(libs.androidx.test)
 }

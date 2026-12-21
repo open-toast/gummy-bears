@@ -24,14 +24,15 @@ repositories {
 configurations {
     create(Configurations.ANDROID_SDK)
     create(Configurations.GENERATOR)
+    create(Configurations.CALLER_GENERATOR)
     create(Configurations.STANDARD_DESUGARED)
-    create(Configurations.GENERATED_CALLERS)
 }
 
 dependencies {
     extractSdk()
 
     add(Configurations.GENERATOR, project(":signature-builder"))
+    add(Configurations.CALLER_GENERATOR, project(":test:api-use-generator"))
 
     testImplementation(platform(libs.junit.bom))
     testImplementation(libs.junit.jupiter)
@@ -47,12 +48,36 @@ tasks.register<TypeDescriptorsTask>(Tasks.signatures) {
     outputDescription = "Android API ${project.name}"
 }
 
+// Callers of the desugared API stubs available at this module's API level. Tests feed them
+// through D8 to verify that the stubs are indeed desugared at that level.
+val callers = sourceSets.create("callers")
+
+val generateCallers = tasks.register<ApiCallerGeneratorTask>(Tasks.generateCallers) {
+    generatorClasspath = configurations.getByName(Configurations.CALLER_GENERATOR)
+    sugar = configurations.getByName(Configurations.STANDARD_DESUGARED)
+    output = layout.buildDirectory.dir("generated-sources/callers/java")
+}
+
+callers.java.srcDir(generateCallers.flatMap { it.output })
+
+val callersJar = tasks.register<Jar>(Tasks.callersJar) {
+    from(callers.output)
+    archiveClassifier = "callers"
+    isPreserveFileTimestamps = false
+}
+
+configurations.create(Configurations.CALLERS_ELEMENTS) {
+    isCanBeConsumed = true
+    isCanBeResolved = false
+    outgoing.artifact(callersJar)
+}
+
 tasks {
     test {
         useJUnitPlatform()
 
         filesProperty("sdk", configurations.named(Configurations.ANDROID_SDK))
-        filesProperty("jar", configurations.named(Configurations.GENERATED_CALLERS))
+        fileProperty("jar", callersJar.flatMap { it.archiveFile })
 
         dependsOn(Tasks.signatures)
     }

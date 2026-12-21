@@ -16,7 +16,9 @@
 import org.gradle.api.DefaultTask
 import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.file.FileCollection
+import org.gradle.api.provider.Property
 import org.gradle.api.tasks.CacheableTask
+import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.InputFiles
 import org.gradle.api.tasks.OutputDirectory
 import org.gradle.api.tasks.PathSensitive
@@ -37,6 +39,9 @@ abstract class ApiCallerGeneratorTask @Inject constructor(
     @PathSensitive(PathSensitivity.RELATIVE)
     lateinit var sugar: FileCollection
 
+    @get:Input
+    abstract val apiLevel: Property<Int>
+
     @get:OutputDirectory
     abstract val output: DirectoryProperty
 
@@ -53,7 +58,9 @@ abstract class ApiCallerGeneratorTask @Inject constructor(
             mainClass.set("com.toasttab.android.ApiCallerGeneratorKt")
             args = listOf(
                 "--output",
-                output.path
+                output.path,
+                "--api-level",
+                apiLevel.get().toString()
             ) + sugar.flatMap {
                 listOf("--jar", it.path)
             }

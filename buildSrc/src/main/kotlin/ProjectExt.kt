@@ -22,6 +22,7 @@ import org.gradle.api.provider.Provider
 import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.testing.Test
 import org.gradle.kotlin.dsl.the
+import org.gradle.kotlin.dsl.withType
 
 fun Project.isRelease() = !version.toString().endsWith("-SNAPSHOT")
 
@@ -41,4 +42,17 @@ fun Test.filesProperty(name: String, files: NamedDomainObjectProvider<Configurat
 
     inputs.files(files).withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName("system-property-$name")
 
+}
+
+/**
+ * Sets the Android API level that signatures and stub callers are generated for.
+ */
+fun Project.apiLevel(level: Int) {
+    tasks.withType<TypeDescriptorsTask>().configureEach {
+        apiLevel.set(level)
+    }
+
+    tasks.withType<ApiCallerGeneratorTask>().configureEach {
+        apiLevel.set(level)
+    }
 }

@@ -15,9 +15,10 @@
 
 object Configurations {
     const val GENERATOR = "_generator_"
+    const val CALLER_GENERATOR = "_caller_generator_"
     const val ANDROID_SDK = "_android_sdk_"
     const val STANDARD_DESUGARED = "_standard_desugared_signatures_"
-    const val GENERATED_CALLERS = "_generated_callers_"
+    const val CALLERS_ELEMENTS = "_callers_elements_"
 }
 
 object Publications {
@@ -46,6 +47,8 @@ object Remote {
 
 object Tasks {
     const val signatures = "buildSignatures"
+    const val generateCallers = "generateCallers"
+    const val callersJar = "callersJar"
 }
 
 object Outputs {

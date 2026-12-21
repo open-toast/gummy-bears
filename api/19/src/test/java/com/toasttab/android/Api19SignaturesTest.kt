@@ -23,6 +23,7 @@ import strikt.assertions.contains
 import strikt.assertions.doesNotContain
 import strikt.assertions.isA
 import strikt.assertions.isNotNull
+import strikt.assertions.isNull
 import java.io.File
 import java.io.ObjectInputStream
 import java.util.zip.GZIPInputStream
@@ -67,6 +68,26 @@ class Api19SignaturesTest {
 
         expectThat(integer).isNotNull().and {
             get { signatures }.doesNotContain("storeFence()V")
+        }
+    }
+
+    /**
+     * D8 only backports Optional methods starting at API 24, where Optional exists
+     */
+    @Test
+    fun `signatures do not include Optional`() {
+        expectThat(signatures.find { it.name == "java/util/Optional" }).isNull()
+    }
+
+    /**
+     * D8 only backports ThreadLocal#withInitial starting at API 24, where Supplier exists
+     */
+    @Test
+    fun `signatures do not include ThreadLocal#withInitial`() {
+        val threadLocal = signatures.find { it.name == "java/lang/ThreadLocal" }
+
+        expectThat(threadLocal).isNotNull().and {
+            get { signatures }.doesNotContain("withInitial(Ljava/util/function/Supplier;)Ljava/lang/ThreadLocal;")
         }
     }
 

@@ -1,6 +1,7 @@
 [versions]
 kotlin = "2.5.0"
 animalSniffer = "1.29.2"
+asm = "9.9.1"
 clikt = "5.2.1"
 expediter = "0.2.0"
 desugarJdkLibs2 = "2.1.5"
@@ -17,6 +18,7 @@ androidxTest = "1.7.0"
 
 [libraries]
 animalSniffer = { module = "org.codehaus.mojo:animal-sniffer", version.ref = "animalSniffer" }
+asm = { module = "org.ow2.asm:asm", version.ref = "asm" }
 clikt = { module = "com.github.ajalt.clikt:clikt", version.ref = "clikt" }
 desugarJdkLibs2 = { module = "com.android.tools:desugar_jdk_libs", version.ref = "desugarJdkLibs2" }
 desugarJdkLibsConfig2 = { module = "com.android.tools:desugar_jdk_libs_configuration", version.ref = "desugarJdkLibs2" }
