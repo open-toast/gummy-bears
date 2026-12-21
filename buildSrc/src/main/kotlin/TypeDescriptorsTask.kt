@@ -13,13 +13,14 @@
  * limitations under the License.
  */
 
-import LintFileSelector.selectLintFile
 import org.gradle.api.DefaultTask
 import org.gradle.api.file.FileCollection
+import org.gradle.api.file.RegularFileProperty
 import org.gradle.api.provider.Property
 import org.gradle.api.tasks.CacheableTask
 import org.gradle.api.tasks.Classpath
 import org.gradle.api.tasks.Input
+import org.gradle.api.tasks.InputFile
 import org.gradle.api.tasks.InputFiles
 import org.gradle.api.tasks.Optional
 import org.gradle.api.tasks.OutputFile
@@ -45,8 +46,8 @@ abstract class TypeDescriptorsTask @Inject constructor(
     lateinit var desugar: FileCollection
 
     /**
-     * CoreLib desugared JAR(s) to be filtered by the lint file. Passed to the builder
-     * via `--desugared-corelib` so that the lint filter applies only to these JARs.
+     * CoreLib desugared JAR(s) to be filtered by [desugaredMethods]. Passed to the builder
+     * via `--desugared-corelib` so that the filter applies only to these JARs.
      */
     @get:InputFiles
     @get:Optional
@@ -54,18 +55,16 @@ abstract class TypeDescriptorsTask @Inject constructor(
     abstract val desugaredCorelib: Property<FileCollection>
 
     /**
-     * The `desugar_jdk_libs_configuration` JAR containing desugared API lint files.
-     * When set together with [apiLevel], the best lint file is extracted and passed
-     * to the builder to filter coreLib classes to only truly-desugared APIs.
+     * The list of APIs desugared with core library desugaring at [apiLevel], as produced by
+     * [DesugaredMethodsListTask]. When set, coreLib classes are filtered to the APIs on the list.
      */
-    @get:InputFiles
+    @get:InputFile
     @get:Optional
     @get:PathSensitive(PathSensitivity.NONE)
-    abstract val coreLibConfigJar: Property<FileCollection>
+    abstract val desugaredMethods: RegularFileProperty
 
     /**
-     * The Android API level of [sdk]. Stubs annotated with a higher `@MinApi` are left out, and
-     * the level selects the lint file when [coreLibConfigJar] is set.
+     * The Android API level of [sdk]. Stubs annotated with a higher `@MinApi` are left out.
      */
     @get:Input
     abstract val apiLevel: Property<Int>
@@ -81,15 +80,6 @@ abstract class TypeDescriptorsTask @Inject constructor(
 
     @TaskAction
     fun exec() {
-        val lintFileUri = if (coreLibConfigJar.isPresent) {
-            selectLintFile(
-                coreLibConfigJar.get().singleFile,
-                apiLevel.get()
-            )
-        } else {
-            null
-        }
-
         exec.javaexec {
             mainClass.set("com.toasttab.android.descriptors.AndroidTypeDescriptorBuilderKt")
             classpath = this@TypeDescriptorsTask.classpath
@@ -121,8 +111,8 @@ abstract class TypeDescriptorsTask @Inject constructor(
                         }
                     )
                 }
-                if (lintFileUri != null) {
-                    addAll(listOf("--lint-file", lintFileUri.toString()))
+                if (desugaredMethods.isPresent) {
+                    addAll(listOf("--desugared-methods", desugaredMethods.get().asFile.path))
                 }
             }
         }

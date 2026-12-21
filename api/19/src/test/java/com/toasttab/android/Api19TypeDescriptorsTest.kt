@@ -109,7 +109,7 @@ class Api19TypeDescriptorsTest {
 
     /**
      * Standard desugared methods (from DesugarInteger etc.) must be preserved in coreLib
-     * signatures even when lint file filtering is applied.
+     * signatures even when filtering by the list of desugared methods is applied.
      */
     @Test
     fun `core lib v2 type descriptors include Integer#hashCode(int)`() {
@@ -131,7 +131,7 @@ class Api19TypeDescriptorsTest {
     }
 
     /**
-     * Internal `sun/nio/fs` classes from the coreLib JAR are excluded by the lint file filter
+     * Internal `sun/nio/fs` classes from the coreLib JAR are excluded by the desugared methods filter
      * because they are not public desugared APIs.
      */
     @Test

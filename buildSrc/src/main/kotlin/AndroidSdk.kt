@@ -14,6 +14,7 @@
  */
 
 import org.gradle.api.Project
+import org.gradle.api.artifacts.Configuration
 import org.gradle.api.artifacts.dsl.RepositoryHandler
 import org.gradle.api.artifacts.transform.InputArtifact
 import org.gradle.api.artifacts.transform.TransformAction
@@ -27,6 +28,12 @@ import org.gradle.kotlin.dsl.registerTransform
 import java.util.zip.ZipFile
 
 const val SDK_GROUP = "com.google.android.sdk"
+
+/**
+ * The SDK that core library desugaring is evaluated against, i.e. what an app would use as its
+ * compileSdk. Keep this at the newest SDK that the R8 version in use supports.
+ */
+private const val DESUGARING_COMPILE_SDK = "platform-37.0:r01"
 
 private const val ANDROID_JAR = "android.jar"
 private val ARTIFACT_TYPE_ATTRIBUTE = Attribute.of("artifactType", String::class.java)
@@ -100,4 +107,18 @@ fun Project.sdk(sdk: String) {
     dependencies {
         add(Configurations.ANDROID_SDK, "$SDK_GROUP:$sdk@zip")
     }
+}
+
+/**
+ * Creates the configuration that resolves to the `android.jar` of [DESUGARING_COMPILE_SDK].
+ * Requires [extractSdk] to have been applied to the project.
+ */
+fun Project.desugaringCompileSdk(): Configuration {
+    val configuration = configurations.create(Configurations.DESUGARING_COMPILE_SDK) {
+        attributes.attribute(UNPACKED_SDK_ATTRIBUTE, true)
+    }
+
+    dependencies.add(configuration.name, "$SDK_GROUP:$DESUGARING_COMPILE_SDK@zip")
+
+    return configuration
 }
