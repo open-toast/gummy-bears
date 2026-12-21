@@ -26,6 +26,8 @@ private data class CoreLibFlavor(
     val libraryConfiguration = "_core_lib_${configurationSuffix}_"
     val configConfiguration = "_core_lib_config_${configurationSuffix}_"
     val taskName = "buildSignatures${classifier.replaceFirstChar { it.uppercase() }}"
+    val desugaredMethodsTaskName = "listDesugaredMethods${classifier.replaceFirstChar { it.uppercase() }}"
+    val desugaredMethodsOutput = "desugaredMethodsCoreLib-$artifactSuffix.txt"
     val propertySuffix = classifier.removePrefix("coreLib")
     val signaturesOutput = "signaturesCoreLib-$artifactSuffix.sig"
     val expediterOutput = "platformCoreLib-$artifactSuffix.expediter"
@@ -47,7 +49,11 @@ configurations {
         create(flavor.libraryConfiguration).isTransitive = false
         create(flavor.configConfiguration).isTransitive = false
     }
+
+    create(Configurations.R8)
 }
+
+val desugaringCompileSdk = desugaringCompileSdk()
 
 dependencies {
     add(CoreLibFlavors.default.libraryConfiguration, libs.desugarJdkLibs2)
@@ -56,16 +62,28 @@ dependencies {
     add(CoreLibFlavors.minimal.configConfiguration, libs.desugarJdkLibsConfig2Minimal)
     add(CoreLibFlavors.nio.libraryConfiguration, libs.desugarJdkLibs2Nio)
     add(CoreLibFlavors.nio.configConfiguration, libs.desugarJdkLibsConfig2Nio)
+    add(Configurations.R8, libs.r8)
 }
 
 private val coreLibTasks =
     CoreLibFlavors.all.associateWith { flavor ->
+        val desugaredMethodsList =
+            tasks.register<DesugaredMethodsListTask>(flavor.desugaredMethodsTaskName) {
+                description = "Lists the APIs desugared with Core Library Desugaring ${flavor.description} at API ${project.name}"
+                r8Classpath.from(configurations.named(Configurations.R8))
+                desugaredLibraryConfiguration.from(configurations.named(flavor.configConfiguration))
+                desugaredLibrary.from(configurations.named(flavor.libraryConfiguration))
+                compileSdk.from(desugaringCompileSdk)
+                minApi.set(project.name.toInt())
+                output.set(layout.buildDirectory.file(flavor.desugaredMethodsOutput))
+            }
+
         tasks.register<TypeDescriptorsTask>(flavor.taskName) {
             classpath = configurations.getByName(Configurations.GENERATOR)
             sdk = configurations.getByName(Configurations.ANDROID_SDK)
             desugar = configurations.getByName(Configurations.STANDARD_DESUGARED)
             desugaredCorelib.set(configurations.getByName(flavor.libraryConfiguration))
-            coreLibConfigJar.set(configurations.getByName(flavor.configConfiguration))
+            desugaredMethods.set(desugaredMethodsList.flatMap { it.output })
             animalSnifferOutput = project.layout.buildDirectory.file(flavor.signaturesOutput)
             expediterOutput = project.layout.buildDirectory.file(flavor.expediterOutput)
             outputDescription = "Android API ${project.name} with Core Library Desugaring ${flavor.description}"

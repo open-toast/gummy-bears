@@ -60,6 +60,12 @@ val generateCallers = tasks.register<ApiCallerGeneratorTask>(Tasks.generateCalle
 
 callers.java.srcDir(generateCallers.flatMap { it.output })
 
+// Callers of android.* stubs compile against the stubs themselves, since the members they call
+// are missing from the Android SDK of the API levels where D8 backports them.
+configurations.named(callers.compileOnlyConfigurationName) {
+    extendsFrom(configurations.getByName(Configurations.STANDARD_DESUGARED))
+}
+
 val callersJar = tasks.register<Jar>(Tasks.callersJar) {
     from(callers.output)
     archiveClassifier = "callers"

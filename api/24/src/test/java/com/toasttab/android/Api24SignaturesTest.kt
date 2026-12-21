@@ -19,6 +19,7 @@ import org.codehaus.mojo.animal_sniffer.Clazz
 import org.junit.jupiter.api.Test
 import strikt.api.expectThat
 import strikt.assertions.contains
+import strikt.assertions.doesNotContain
 import strikt.assertions.isNotNull
 import strikt.assertions.isNull
 import java.io.File
@@ -34,6 +35,10 @@ class Api24SignaturesTest {
 
         private val signatures by lazy {
             signatures("signatures")
+        }
+
+        private val coreLibSignatures2 by lazy {
+            signatures("coreLibSignatures2")
         }
     }
 
@@ -79,5 +84,32 @@ class Api24SignaturesTest {
     @Test
     fun `signatures do not include Duration`() {
         expectThat(signatures.find { it.name == "java/time/Duration" }).isNull()
+    }
+
+    /**
+     * IntSummaryStatistics is not desugared from API 24, and this constructor was only added
+     * to the platform in API 33
+     */
+    @Test
+    fun `core lib v2 signatures exclude the IntSummaryStatistics constructor with initial values`() {
+        val statistics = coreLibSignatures2.find { it.name == "java/util/IntSummaryStatistics" }
+
+        expectThat(statistics).isNotNull().and {
+            get { signatures }.contains("<init>()V")
+            get { signatures }.doesNotContain("<init>(JIIJ)V")
+        }
+    }
+
+    /**
+     * D8 does not backport Stream.ofNullable() when streams are handled by the desugared library
+     */
+    @Test
+    fun `core lib v2 signatures exclude Stream#ofNullable()`() {
+        val stream = coreLibSignatures2.find { it.name == "java/util/stream/Stream" }
+
+        expectThat(stream).isNotNull().and {
+            get { signatures }.contains("toList()Ljava/util/List;")
+            get { signatures }.doesNotContain("ofNullable(Ljava/lang/Object;)Ljava/util/stream/Stream;")
+        }
     }
 }

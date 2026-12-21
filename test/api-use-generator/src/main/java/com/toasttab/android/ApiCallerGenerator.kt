@@ -36,6 +36,7 @@ import javassist.CtClass
 import javassist.CtPrimitiveType
 import javassist.bytecode.ClassFile
 import javassist.bytecode.Descriptor
+import javassist.bytecode.FieldInfo
 import javassist.bytecode.MethodInfo
 import java.io.ByteArrayInputStream
 import java.io.DataInputStream
@@ -71,6 +72,19 @@ class ApiCallerGenerator : CliktCommand() {
             it.isMethod && minApi.isMethodAvailable(it.name, it.descriptor, apiLevel)
         }
 
+    /**
+     * Static fields of the stub that are read at runtime. Compile-time constants are left out:
+     * javac inlines them, so a caller would not contain a reference for D8 to desugar.
+     */
+    private fun Stub.availableFields() =
+        if (minApi.isTypeAvailable(apiLevel)) {
+            classFile.fields.filter {
+                javassist.Modifier.isPublic(it.accessFlags) && javassist.Modifier.isStatic(it.accessFlags) && it.constantValue == 0
+            }
+        } else {
+            emptyList()
+        }
+
     private fun CtClass.typeName(): TypeName {
         if (this is CtPrimitiveType) {
             return fqnToClassName(wrapperName).unbox()
@@ -81,7 +95,12 @@ class ApiCallerGenerator : CliktCommand() {
         }
     }
 
-    private fun fqnToClassName(fqn: String) = ClassName.get(fqn.substringBeforeLast("."), fqn.substringAfterLast(".").replace('$', '.'))
+    private fun fqnToClassName(fqn: String): ClassName {
+        // nested classes are named Outer$Nested in bytecode
+        val names = fqn.substringAfterLast(".").split('$')
+
+        return ClassName.get(fqn.substringBeforeLast("."), names.first(), *names.drop(1).toTypedArray())
+    }
 
     private fun generateMethodStubCaller(
         method: MethodInfo,
@@ -116,11 +135,23 @@ class ApiCallerGenerator : CliktCommand() {
             }.build()
     }
 
+    private fun generateFieldStubCaller(
+        field: FieldInfo,
+        calleeType: TypeName,
+    ): MethodSpec =
+        MethodSpec
+            .methodBuilder(field.name)
+            .addModifiers(Modifier.PUBLIC)
+            .returns(Descriptor.toCtClass(field.descriptor, ClassPool.getDefault()).typeName())
+            .addCode("return \$T.${field.name};", calleeType)
+            .build()
+
     private fun generateStubCallers(
         name: String,
         methods: Collection<MethodInfo>,
+        fields: Collection<FieldInfo>,
     ): JavaFile {
-        val className = name.replace(".", "_")
+        val className = name.replace('.', '_').replace('$', '_')
 
         val calleeType = fqnToClassName(DesugarClassNameTransformer.transform(name))
 
@@ -128,6 +159,10 @@ class ApiCallerGenerator : CliktCommand() {
 
         for (method in methods) {
             builder.addMethod(generateMethodStubCaller(method, calleeType))
+        }
+
+        for (field in fields) {
+            builder.addMethod(generateFieldStubCaller(field, calleeType))
         }
 
         if (methods.any { !javassist.Modifier.isStatic(it.accessFlags) }) {
@@ -155,9 +190,10 @@ class ApiCallerGenerator : CliktCommand() {
     override fun run() {
         jar.flatMap { listClasses(File(it)) }.groupBy { it.classFile.name }.forEach { (name, stubs) ->
             val methods = stubs.flatMap { it.availableMethods() }
+            val fields = stubs.flatMap { it.availableFields() }
 
-            if (methods.isNotEmpty()) {
-                generateStubCallers(name, methods).writeTo(File(output))
+            if (methods.isNotEmpty() || fields.isNotEmpty()) {
+                generateStubCallers(name, methods, fields).writeTo(File(output))
             }
         }
     }

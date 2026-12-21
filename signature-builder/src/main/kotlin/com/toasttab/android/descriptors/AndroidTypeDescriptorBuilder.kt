@@ -30,7 +30,6 @@ import com.toasttab.expediter.types.ClassfileSource
 import com.toasttab.expediter.types.ClassfileSourceType
 import protokt.v1.toasttab.expediter.v1.TypeDescriptors
 import java.io.File
-import java.net.URI
 import java.util.zip.GZIPOutputStream
 
 class AndroidTypeDescriptorBuilder : CliktCommand() {
@@ -39,16 +38,19 @@ class AndroidTypeDescriptorBuilder : CliktCommand() {
     private val desugared: List<String> by option(help = "desugared API jar(s)").multiple()
     private val desugaredCorelib: List<String> by option(
         "--desugared-corelib",
-        help = "coreLib desugared API jar(s), filtered by lint file",
+        help = "coreLib desugared API jar(s), filtered by the list of desugared methods",
     ).multiple()
-    private val lintFile: String? by option("--lint-file", help = "desugared APIs lint file to filter coreLib classes")
+    private val desugaredMethods: String? by option(
+        "--desugared-methods",
+        help = "list of desugared APIs produced by R8's DesugaredMethodsList, used to filter coreLib classes",
+    )
 
     private val description: String by option(help = "description").required()
     private val animalSnifferOutput: String by option(help = "animal-sniffer-output").required()
     private val expediterOutput: String by option(help = "expediter-output").required()
 
     override fun run() {
-        val coreLibFilter = CoreLibFilter(lintFile?.let { URI(it) })
+        val coreLibFilter = CoreLibFilter(desugaredMethods?.let { File(it) }, apiLevel)
 
         val signatures =
             MutableTypeDescriptors(
@@ -71,9 +73,12 @@ class AndroidTypeDescriptorBuilder : CliktCommand() {
                 .map { (type, minApi) ->
                     TransformedTypeDescriptor(
                         type.copy {
+                            // A stub describes methods and fields added to a class. Its constructors
+                            // and static initializer are artifacts of the stub and are not merged.
                             methods =
                                 type.methods.filter {
-                                    minApi.isMethodAvailable(it.requireRef.name, it.requireRef.signature, apiLevel)
+                                    !it.requireRef.name.startsWith("<") &&
+                                        minApi.isMethodAvailable(it.requireRef.name, it.requireRef.signature, apiLevel)
                                 }
                         },
                     )

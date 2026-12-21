@@ -64,8 +64,8 @@ class Api21TypeDescriptorsTest {
 
     /**
      * CompletableFuture is present in the desugar_jdk_libs JAR but is not a desugared API —
-     * it is not listed in the lint file and crashes at runtime on API 21.
-     * The lint file filter must exclude it from the signature.
+     * it is not on the list of desugared methods and crashes at runtime on API 21.
+     * The filter must exclude it from the signature.
      */
     @Test
     fun `core lib v2 excludes CompletableFuture`() {
@@ -75,7 +75,7 @@ class Api21TypeDescriptorsTest {
     }
 
     /**
-     * Optional is a fully desugared class listed in the lint file and should be present.
+     * Optional is a fully desugared class on the list of desugared methods and should be present.
      */
     @Test
     fun `core lib v2 includes Optional`() {
