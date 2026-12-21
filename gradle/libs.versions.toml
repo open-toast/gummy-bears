@@ -1,6 +1,6 @@
 [versions]
 kotlin = "2.5.0"
-animalSniffer = "1.29.2"
+animalSniffer = "1.30.0"
 asm = "9.9.1"
 clikt = "5.2.1"
 expediter = "0.2.0"
