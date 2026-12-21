@@ -17,7 +17,7 @@ package com.toasttab.android.descriptors
 
 import protokt.v1.toasttab.expediter.v1.AccessProtection
 import protokt.v1.toasttab.expediter.v1.TypeDescriptor
-import java.net.URI
+import java.io.File
 
 /**
  * Filters and transforms core library desugaring types. Applies the following steps in order:
@@ -25,14 +25,15 @@ import java.net.URI
  * 1. Excludes classes outside `java/` and `javax/` packages.
  * 2. Excludes non-public/protected classes and strips non-public/protected members.
  * 3. Remaps static companion methods back to instance methods.
- * 4. Applies lint file filtering (if a lint file was provided).
+ * 4. Filters by the list of desugared methods (if one was provided).
  *
  * Returns `null` if the type should be excluded entirely.
  */
 class CoreLibFilter(
-    lintFileUri: URI?,
+    desugaredMethods: File?,
+    apiLevel: Int,
 ) {
-    private val lintFileFilter = lintFileUri?.let { LintFileFilter(it) }
+    private val desugaredMethodsFilter = desugaredMethods?.let { DesugaredMethodsFilter(it, apiLevel) }
 
     /**
      * Methods present in the core library desugaring jar that do not exist
@@ -76,7 +77,7 @@ class CoreLibFilter(
                 remapped
             }
 
-        return if (lintFileFilter != null) lintFileFilter.filter(cleaned) else cleaned
+        return if (desugaredMethodsFilter != null) desugaredMethodsFilter.filter(cleaned) else cleaned
     }
 }
 
