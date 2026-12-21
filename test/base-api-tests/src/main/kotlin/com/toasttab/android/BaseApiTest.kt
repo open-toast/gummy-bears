@@ -34,23 +34,39 @@ import java.nio.file.Path
 import java.nio.file.Paths
 
 /**
- * The D8 backport of ExecutorService.close() calls ForkJoinPool.commonPool() behind an
- * SDK_INT >= 24 check. The call is safe at runtime, but commonPool() is missing below API 24
- * and ForkJoinPool itself is missing below API 21, so the reference is reported as an issue.
- * Only that reference, made from the synthetic class holding the backport, is ignored.
+ * Some D8 backports call the platform member they stand in for behind an SDK_INT check, e.g.
+ * the backport of Build.getMajorSdkVersion calls the real method when SDK_INT >= 36. The call is
+ * safe at runtime, but the member is missing from older SDKs, so the reference is reported as
+ * an issue. Only these references, made from the synthetic classes D8 generates to hold
+ * backports, are ignored.
  */
-private object GuardedCommonPoolAccess : Ignore {
+private object GuardedPlatformAccess : Ignore {
     private const val FORK_JOIN_POOL = "java/util/concurrent/ForkJoinPool"
-    private const val BACKPORT_HOLDER_PREFIX = "com/toasttab/android/stub/desugar_java_util_concurrent_DesugarExecutorService$"
+
+    // ForkJoinPool itself is missing below API 21
+    private val guardedTypes = setOf(FORK_JOIN_POOL)
+
+    private val guardedMembers =
+        setOf(
+            // ExecutorService.close(), guarded by SDK_INT >= 24
+            "$FORK_JOIN_POOL#commonPool",
+            // guarded by SDK_INT >= 36
+            "android/os/Build#getMajorSdkVersion",
+            "android/os/Build#getMinorSdkVersion",
+            "android/os/Build\$VERSION#SDK_INT_FULL",
+        )
+
+    // D8 names the synthetic classes after the class that uses the backport, with a numeric suffix
+    private val syntheticBackportHolder = Regex("com/toasttab/android/stub/\\w+\\$\\d+")
 
     override fun ignore(issue: Issue): Boolean {
-        if (issue.caller?.startsWith(BACKPORT_HOLDER_PREFIX) != true) {
+        if (issue.caller?.matches(syntheticBackportHolder) != true) {
             return false
         }
 
         return when (issue) {
-            is Issue.MissingMember -> issue.member.targetType == FORK_JOIN_POOL && issue.member.ref.name == "commonPool"
-            is Issue.MissingType -> issue.target == FORK_JOIN_POOL
+            is Issue.MissingMember -> "${issue.member.targetType}#${issue.member.ref.name}" in guardedMembers
+            is Issue.MissingType -> issue.target in guardedTypes
             else -> false
         }
     }
@@ -80,7 +96,7 @@ open class BaseApiTest {
             ignore =
                 Ignore.Or(
                     Ignore.TargetStartsWith("sun/misc/Unsafe"),
-                    GuardedCommonPoolAccess,
+                    GuardedPlatformAccess,
                 ),
             appTypes =
                 ClasspathApplicationTypesProvider(
