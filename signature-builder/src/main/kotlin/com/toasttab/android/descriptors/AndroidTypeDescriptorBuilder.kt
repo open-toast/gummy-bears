@@ -73,9 +73,12 @@ class AndroidTypeDescriptorBuilder : CliktCommand() {
                 .map { (type, minApi) ->
                     TransformedTypeDescriptor(
                         type.copy {
+                            // A stub describes methods and fields added to a class. Its constructors
+                            // and static initializer are artifacts of the stub and are not merged.
                             methods =
                                 type.methods.filter {
-                                    minApi.isMethodAvailable(it.requireRef.name, it.requireRef.signature, apiLevel)
+                                    !it.requireRef.name.startsWith("<") &&
+                                        minApi.isMethodAvailable(it.requireRef.name, it.requireRef.signature, apiLevel)
                                 }
                         },
                     )

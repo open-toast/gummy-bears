@@ -72,6 +72,59 @@ class Api19SignaturesTest {
     }
 
     /**
+     * The no-arg constructor that javac adds to a stub class is not a backported API
+     */
+    @Test
+    fun `signatures do not include constructors of stub classes`() {
+        expectThat(signatures.find { it.name == "java/lang/Integer" }).isNotNull().and {
+            get { signatures }.doesNotContain("<init>()V")
+        }
+
+        expectThat(signatures.find { it.name == "java/util/List" }).isNotNull().and {
+            get { signatures }.doesNotContain("<init>()V")
+        }
+    }
+
+    /**
+     * D8 backports TypedArray#close below API 31, where it was added
+     */
+    @Test
+    fun `signatures include TypedArray#close`() {
+        expectThat(signatures.find { it.name == "android/content/res/TypedArray" }).isNotNull().and {
+            get { signatures }.contains("close()V")
+            // from the SDK, to make sure the stub is merged into the SDK class
+            get { signatures }.contains("recycle()V")
+        }
+    }
+
+    @Test
+    fun `signatures include SparseArray#set`() {
+        expectThat(signatures.find { it.name == "android/util/SparseArray" }).isNotNull().and {
+            get { signatures }.contains("set(ILjava/lang/Object;)V")
+        }
+    }
+
+    /**
+     * D8 backports the major and minor SDK version APIs below API 36, where they were added
+     */
+    @Test
+    fun `signatures include full SDK version APIs`() {
+        expectThat(signatures.find { it.name == "android/os/Build" }).isNotNull().and {
+            get { signatures }.contains("getMajorSdkVersion(I)I")
+            get { signatures }.contains("getMinorSdkVersion(I)I")
+        }
+
+        expectThat(signatures.find { it.name == "android/os/Build\$VERSION" }).isNotNull().and {
+            get { signatures }.contains("SDK_INT_FULL#I")
+            get { signatures }.contains("SDK_INT#I")
+        }
+
+        expectThat(signatures.find { it.name == "android/os/Build\$VERSION_CODES_FULL" }).isNotNull().and {
+            get { signatures }.contains("VANILLA_ICE_CREAM#I")
+        }
+    }
+
+    /**
      * D8 only backports Optional methods starting at API 24, where Optional exists
      */
     @Test
