@@ -95,9 +95,9 @@ class AndroidTypeDescriptorBuilder : CliktCommand() {
                 ),
             ).scan { stream, _ -> TransformedTypeDescriptor(TypeParsers.typeDescriptor(stream)) }
                 .sortedBy { it.priority }
-                .forEach {
-                    coreLibFilter.filter(it.toType())?.let(signatures::add)
-                }
+                .map { it.toType() }
+                .let(coreLibFilter::filterAll)
+                .forEach(signatures::add)
         }
 
         File(animalSnifferOutput).absoluteFile.run {

@@ -23,6 +23,7 @@ import strikt.assertions.contains
 import strikt.assertions.doesNotContain
 import strikt.assertions.isEqualTo
 import strikt.assertions.isNotNull
+import strikt.assertions.isNull
 import java.io.File
 import java.io.ObjectInputStream
 import java.util.zip.GZIPInputStream
@@ -91,5 +92,26 @@ class Api21SignaturesTest {
         val openOption = coreLibSignatures2Nio.find { it.name == "java/nio/file/OpenOption" }
 
         expectThat(openOption).isNotNull()
+    }
+
+    /**
+     * R8's list of desugared methods leaves out types that declare no members, such as
+     * CopyOption, which Files#copy takes and StandardCopyOption implements.
+     */
+    @Test
+    fun `core lib v2 NIO signatures include types without members`() {
+        for (name in listOf(
+            "java/nio/file/CopyOption",
+            "java/nio/file/attribute/FileAttributeView",
+            "java/nio/file/attribute/UserPrincipal",
+            "java/nio/file/attribute/GroupPrincipal",
+        )) {
+            expectThat(coreLibSignatures2Nio.find { it.name == name }).describedAs(name).isNotNull()
+        }
+    }
+
+    @Test
+    fun `core lib v2 signatures without NIO do not include CopyOption`() {
+        expectThat(coreLibSignatures2.find { it.name == "java/nio/file/CopyOption" }).isNull()
     }
 }
