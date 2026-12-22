@@ -45,7 +45,7 @@ class CoreLibFilter(
         )
 
     fun filter(type: TypeDescriptor): TypeDescriptor? {
-        if (!type.name.startsWith("java/") && !type.name.startsWith("javax/")) {
+        if (!type.isCoreLibType()) {
             return null
         }
 
@@ -77,6 +77,67 @@ class CoreLibFilter(
 
         return if (desugaredMethodsFilter != null) desugaredMethodsFilter.filter(cleaned) else cleaned
     }
+
+    /**
+     * Filters all types of a core library jar.
+     *
+     * The list of desugared methods never mentions a type that declares no members of its own,
+     * such as the marker interface `java.nio.file.CopyOption`, even though the type is desugared
+     * together with the APIs that use it. So a type that is not on the list is still kept, without
+     * its members, when a kept type extends it, implements it, or has it in a member descriptor.
+     */
+    fun filterAll(types: List<TypeDescriptor>): List<TypeDescriptor> {
+        val kept = types.mapNotNull(::filter)
+
+        if (desugaredMethodsFilter == null) {
+            return kept
+        }
+
+        val keptNames = kept.mapTo(hashSetOf()) { it.name }
+
+        val candidates =
+            types
+                .filter {
+                    it.name !in keptNames && it.isCoreLibType() && it.protection.isPublicOrProtected()
+                }.associateByTo(linkedMapOf()) { it.name }
+
+        val referenced = mutableListOf<TypeDescriptor>()
+        val queue = ArrayDeque(kept)
+
+        while (queue.isNotEmpty()) {
+            for (name in queue.removeFirst().referencedTypes()) {
+                candidates.remove(name)?.let { type ->
+                    val shell =
+                        type.copy {
+                            methods = emptyList()
+                            fields = emptyList()
+                        }
+
+                    referenced.add(shell)
+                    queue.add(shell)
+                }
+            }
+        }
+
+        return kept + referenced
+    }
+}
+
+private val objectTypePattern = Regex("L([^;]+);")
+
+private fun TypeDescriptor.isCoreLibType() = name.startsWith("java/") || name.startsWith("javax/")
+
+private fun TypeDescriptor.referencedTypes(): Set<String> {
+    val names = hashSetOf<String>()
+
+    superName?.let(names::add)
+    names.addAll(interfaces)
+
+    for (member in methods + fields) {
+        objectTypePattern.findAll(member.requireRef.signature).mapTo(names) { it.groupValues[1] }
+    }
+
+    return names
 }
 
 private fun AccessProtection.isPublicOrProtected() = this == AccessProtection.PUBLIC || this == AccessProtection.PROTECTED
