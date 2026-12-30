@@ -59,25 +59,6 @@ These signatures require version 2.1.5 or later:
 Using signatures with core library desugaring to validate a library effectively implies that all Android projects consuming the library
 must have core library desugaring enabled at build time and bring in the appropriate version of `desugar_jdk_libs`.
 
-### Built-in libraries
-
-Android ships a few third-party libraries of its own. They are loaded before the classes of the application, so the copy bundled
-with the application is never used, and they are much older than what an application is likely to bundle. The classic example is
-`org.apache.commons.codec.binary.Hex.encodeHexString`, which fails with `NoSuchMethodError` because the framework's version
-of commons-codec does not have it.
-
-Some of these libraries, like `org.json`, are public APIs and are a part of the regular signatures. The rest is published
-as separate type descriptors in the Expediter format.
-
-| Classifier | API levels | Contents |
-| --- | --- | --- |
-| `hidden` | 19-22 | `org.apache.commons.codec` and `org.apache.commons.logging`, which are on the boot classpath but are missing from `android.jar` |
-| `hidden` | 23-27 | same, plus the Apache HTTP client, `org.apache.http`, which was removed from `android.jar` in API 23 but stayed on the boot classpath |
-| `httpLegacy` | 28+ | the `org.apache.http.legacy` library, which is no longer on the boot classpath and is only loaded for applications that request it with `<uses-library>` |
-
-The `hidden` classes are not APIs. They are gone from the boot classpath in API 28, so an application cannot rely on them, but, where
-they are present, they take precedence over the application's own classes with the same names.
-
 ## How to use with Animal Sniffer
 
 Specify the latest version `com.toasttab.android:gummy-bears-api-${api}` as the set of signatures for Animal Sniffer.
