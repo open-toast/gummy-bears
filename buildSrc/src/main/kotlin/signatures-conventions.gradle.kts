@@ -27,7 +27,35 @@ plugins {
 group = "com.toasttab.android"
 version = rootProject.version
 
-apiLevel(project.name.toInt())
+val api = project.name.toInt()
+
+apiLevel(api)
+
+// Up to API 27, org.apache.http.legacy is on the boot classpath, but most or all of it is hidden, i.e. missing
+// from android.jar. From API 28, it is a shared library that applications request with <uses-library>.
+val httpLegacyOptional = api >= HTTP_LEGACY_OPTIONAL_API
+val httpLegacyTask = if (httpLegacyOptional) Tasks.httpLegacyDescriptors else Tasks.hiddenDescriptors
+val httpLegacyOutput = layout.buildDirectory.file(if (httpLegacyOptional) Outputs.httpLegacy else Outputs.hidden)
+
+val httpLegacyLibrary = httpLegacyLibrary(api)
+
+tasks.register<LibraryDescriptorsTask>(httpLegacyTask) {
+    classpath.from(configurations.named(Configurations.GENERATOR))
+    library.from(httpLegacyLibrary)
+    sdk.from(configurations.named(Configurations.ANDROID_SDK))
+    expediterOutput = httpLegacyOutput
+
+    if (httpLegacyOptional) {
+        outputDescription = "org.apache.http.legacy library of Android API $api"
+    } else {
+        outputDescription = "Hidden boot classpath classes of Android API $api"
+
+        if (api < HTTP_LEGACY_MIN_API) {
+            // the jar comes from a later SDK; the Apache HTTP client itself is in android.jar at this API level
+            includePrefixes.add("org/apache/commons/")
+        }
+    }
+}
 
 dependencies {
     add(Configurations.STANDARD_DESUGARED, project(":desugared-signatures:basic"))
@@ -52,11 +80,20 @@ publishing.publications.named<MavenPublication>(Publications.MAIN) {
         extension = "expediter"
         builtBy(tasks.named(Tasks.signatures))
     }
+
+    artifact(httpLegacyOutput) {
+        extension = "expediter"
+        classifier = if (httpLegacyOptional) Classifiers.httpLegacy else Classifiers.hidden
+        builtBy(tasks.named(httpLegacyTask))
+    }
 }
 
 tasks {
     test {
         fileProperty("platformDescriptors", layout.buildDirectory.file(Outputs.expediter))
         fileProperty("signatures", layout.buildDirectory.file(Outputs.signatures))
+        fileProperty(if (httpLegacyOptional) "httpLegacyDescriptors" else "hiddenDescriptors", httpLegacyOutput)
+
+        dependsOn(httpLegacyTask)
     }
 }
