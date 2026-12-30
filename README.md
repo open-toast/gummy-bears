@@ -39,7 +39,9 @@ But how? When the APK is assembled, the D8/R8 toolchain transforms java bytecode
 
 ### Gummy Bears
 
-This project provides a safe and more accurate set of signatures for Android 4.4-17 (API 19-37). The additional _sugary_ signatures are generated from hand-written stubs. The reference for the stubs is the [D8 source code](https://r8.googlesource.com/r8/+/master/src/main/java/com/android/tools/r8/ir/desugar/BackportedMethodRewriter.java).
+This project provides a safe and reasonably accurate set of Animal Sniffer and Expediter signatures for Android 4.4-17 (API 19-37). The signatures universally desugared by D8/R8 are generated from hand-written stubs.
+
+Gummy Bears signatures are used by [Jackson](https://github.com/fasterxml/jackson), [Guava](https://github.com/google/guava), [Truth](https://github.com/google/truth), and other popular libraries.
 
 ### Core library desugaring
 
