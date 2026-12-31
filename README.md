@@ -9,29 +9,29 @@ This project ships [Animal Sniffer](https://github.com/mojohaus/animal-sniffer) 
 
 ## Background
 
-Imagine you are maintaining an Android app supporting devices with API level 21 and above. Your app probably uses a bunch of third-party, general-purpose Java libraries (think serialization, http clients, etc.). One day, one of those libraries decides to start using `java.time` on a code path that your app exercises. You (or dependabot) pull the new version of the library into the app, run the app on an API 21 device → `java.time` requires API 26 → **boom**, now you have a crash.
+Imagine you are maintaining an Android app supporting devices with API level 21 and above. Your app probably uses a bunch of third-party, general-purpose Java libraries (think serialization, http clients, etc.). One day, one of those libraries decides to start using `java.time` on a code path that your app exercises. Dependabot pulls the new version of the library into the app, you run the app on an API 21 device → `java.time` requires API 26 → **boom**, now you have a crash.
 
 These types of binary incompatibility errors can be costly, so people have built tools to do some sort of static link checking at build time to prevent them.
 
 ### Animal Sniffer
 
-[Animal Sniffer](https://www.mojohaus.org/animal-sniffer/) checks your project's ABI compatibility against a java library. Originally built to check compatibility against the JDK itself, it is now most commonly used to assert basic compatibility with Android.
+[Animal Sniffer](https://www.mojohaus.org/animal-sniffer/) checks your project's ABI compatibility against a java library. Originally built to check compatibility with the JDK itself, it is now most commonly used to assert basic compatibility with Android.
 
 Animal Sniffer works by (a) snapshotting a library into reusable, serialized set of class, method, and field signatures and (b) introspecting project's bytecode and matching it against those signatures.
 
 ### Expediter
 
-[Expediter](https://github.com/open-toast/expediter) is a more complete Java bytecode compatibility tool: it can cross-check dependencies against each other, detect additional flavors of incompatibility beyond missing members, etc. But its workflow is similar: (a) snapshot an API surface and (b) check code against the snapshot.
+[Expediter](https://github.com/open-toast/expediter) is a more comprehensive Java static link checker: it can cross-check dependencies against each other, detect additional flavors of incompatibility beyond missing members, etc. But its workflow is similar: (a) snapshot an API surface and (b) check code against the snapshot.
 
 ### Android
 
 Naively, one could extract android.jar from the particular version of Android SDK and snapshot it into a set of signatures.
 
-But that would not be correct and would likely not work if you use Kotlin. Let's look at [Integer.hashCode(int)](https://developer.android.com/reference/java/lang/Integer#hashCode(int)). Per documentation, it was `Added in API level 24`. And indeed, it is only present in android.jar for API levels 24+. 
+But that would not be correct, particularly if you use Kotlin. Check out [Integer.hashCode(int)](https://developer.android.com/reference/java/lang/Integer#hashCode(int)). The documentation says it is `Added in API level 24`. And indeed, it is only present in android.jar for API versions 24 and above. 
 
 And yet, if you have a Kotlin `data class` with an `Int` field, the Kotlin compiler will generate calls to `Integer.hashCode(int)`, and it will run perfectly fine on an API 21 (or even an API 19) device.
 
-But how? When the APK is assembled, the D8/R8 toolchain transforms java bytecode into Android (Dalvik/Art) bytecode. As part of that transformation, it rewrites (or _desugars_ or _backports_) some instructions and API calls that are not natively supported by the Android SDK and VM. In our example, `Integer.hashCode(int)` effectively gets inlined. Calls to methods like `List.of` are redirected to synthetic classes, lambdas are desugared into synthetic classes, [indy string concatenation](https://openjdk.org/jeps/280) is rewritten to use `StringBuilder`, etc.
+But how? When the APK is assembled, the D8/R8 toolchain transforms Java bytecode into Android (Dalvik/ART) bytecode. As part of that transformation, it rewrites (or _desugars_ or _backports_) some instructions and API calls that are not natively supported by the Android SDK and VM. In our example, `Integer.hashCode(int)` effectively gets inlined. Calls to methods like `List.of` are redirected to synthetic classes, lambdas are desugared into synthetic classes, [indy string concat](https://openjdk.org/jeps/280) is rewritten to use `StringBuilder`, etc.
 
 [Core library desugaring](https://developer.android.com/studio/write/java8-support-table) goes even further and backports larger sets of APIs, like `java.time`, to older devices.
 
@@ -102,7 +102,7 @@ dependencies {
 
 ## Expediter
 
-Expediter ships a Gradle plugin with built-in support for Android compatibility checks (using Gummy Bears signatures) in its DSL. See https://github.com/open-toast/expediter#serialized-type-descriptors. 
+Expediter ships a Gradle plugin with built-in support for Android compatibility checks (using Gummy Bears signatures) embedded into its DSL. See https://github.com/open-toast/expediter#serialized-type-descriptors. 
 
 ## License
 
