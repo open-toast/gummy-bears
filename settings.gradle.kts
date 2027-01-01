@@ -56,3 +56,5 @@ include(
 (19..37).forEach {
     include("api:$it")
 }
+
+include("api:all")

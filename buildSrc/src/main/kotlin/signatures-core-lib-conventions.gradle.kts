@@ -106,6 +106,10 @@ publishing.publications.named<MavenPublication>(Publications.MAIN) {
     }
 }
 
+CoreLibFlavors.all.forEach { flavor ->
+    descriptorElements(flavor.classifier, layout.buildDirectory.file(flavor.expediterOutput), flavor.taskName)
+}
+
 tasks {
     test {
         CoreLibFlavors.all.forEach { flavor ->

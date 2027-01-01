@@ -88,6 +88,9 @@ publishing.publications.named<MavenPublication>(Publications.MAIN) {
     }
 }
 
+descriptorElements(DescriptorKinds.platform, layout.buildDirectory.file(Outputs.expediter), Tasks.signatures)
+descriptorElements(if (httpLegacyOptional) Classifiers.httpLegacy else Classifiers.hidden, httpLegacyOutput, httpLegacyTask)
+
 tasks {
     test {
         fileProperty("platformDescriptors", layout.buildDirectory.file(Outputs.expediter))

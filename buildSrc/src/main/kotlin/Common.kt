@@ -22,6 +22,11 @@ object Configurations {
     const val R8 = "_r8_"
     const val STANDARD_DESUGARED = "_standard_desugared_signatures_"
     const val CALLERS_ELEMENTS = "_callers_elements_"
+
+    /**
+     * The consumable configuration with the Expediter descriptors of a [kind], e.g. `platform` or `coreLib2`.
+     */
+    fun descriptorElements(kind: String) = "_${kind}_descriptor_elements_"
 }
 
 object Publications {
@@ -61,6 +66,10 @@ object Outputs {
     const val expediter = "platform.expediter"
     const val hidden = "hidden.expediter"
     const val httpLegacy = "httpLegacy.expediter"
+}
+
+object DescriptorKinds {
+    const val platform = "platform"
 }
 
 object Classifiers {

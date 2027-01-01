@@ -56,3 +56,17 @@ fun Project.apiLevel(level: Int) {
         apiLevel.set(level)
     }
 }
+
+/**
+ * Shares the Expediter descriptors of a [kind] with the project that merges the descriptors of all API levels.
+ */
+fun Project.descriptorElements(kind: String, descriptors: Provider<RegularFile>, task: String) {
+    configurations.create(Configurations.descriptorElements(kind)) {
+        isCanBeConsumed = true
+        isCanBeResolved = false
+
+        outgoing.artifact(descriptors) {
+            builtBy(tasks.named(task))
+        }
+    }
+}
